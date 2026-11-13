@@ -5,6 +5,9 @@ author: Codex
 date: 2026-11-13
 status: revisión adversarial resuelta; implementación delegada autorizada
 source_session: 01a1d62f-ccfd-7c00-9e27-916a8c00d08a
+craft_root_block_id: 6ade7957-4768-e5ff-ff8a-78187806b903
+craft_url: https://docs.craft.do/editor/d/ae0e2b12-b647-076b-76d4-4c88f0b04030/9de84cfc-0aa9-37a9-fa39-8eafe216bb77
+craft_publication_status: "pendiente de lectura completa; cuota compartida y pausa del destino"
 ---
 
 # Plan y validación de la versión ajustada de VoiceInk - 13 de noviembre de 2026
