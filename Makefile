@@ -136,9 +136,12 @@ release-setup:
 	@./scripts/setup-release-notarization.sh
 
 # Cleanup
+# ENSO ad-hoc local override, 2026-11-13: dependencies now share a Developer root.
+# Clean only this app's build products; preserve dependency sources and package patches.
+# Revalidate this scope if DerivedData layout or dependency ownership changes upstream.
 clean:
 	@echo "Cleaning build artifacts..."
-	@rm -rf $(DEPS_DIR)
+	@rm -rf "$(LOCAL_DERIVED_DATA)/Build"
 	@echo "Clean complete"
 
 # Help
