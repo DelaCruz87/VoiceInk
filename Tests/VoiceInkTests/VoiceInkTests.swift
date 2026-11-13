@@ -11,29 +11,33 @@ import Testing
 
 struct VoiceInkTests {
 
-    @Test func transcriptPasteFormatterAddsOnlyTranscriptLabel() {
+    @Test func transcriptPasteFormatterAddsSpanishDictationHeading() {
         #expect(
             TranscriptPasteFormatter.format("Texto dictado.")
-                == "Transcript\n\nTexto dictado."
+                == "Dictado:\nTexto dictado."
         )
+    }
+
+    @Test func transcriptPasteFormatterKeepsHeadingForEmptyText() {
+        #expect(TranscriptPasteFormatter.format("") == "Dictado:\n")
     }
 
     @Test func transcriptPasteFormatterPreservesTranscriptVerbatim() {
         #expect(
             TranscriptPasteFormatter.format("  Texto con espacios\nsegunda línea  ")
-                == "Transcript\n\n  Texto con espacios\nsegunda línea  "
+                == "Dictado:\n  Texto con espacios\nsegunda línea  "
         )
     }
 
-    @Test func labelledTranscriptPreservesExactPrefixWithSmartPunctuation() {
+    @Test func labelledTranscriptPreservesExactSpanishPrefixWithSmartPunctuation() {
         let context = SmartPunctuation.Context(text: "before after", selection: NSRange(location: 7, length: 0))!
         let labelled = TranscriptPasteFormatter.format("  Texto dictado.  ")
         #expect(SmartPunctuation.adjusted(labelled, context: context) == labelled)
     }
 
-    @MainActor @Test func typingNormalizationPreservesTranscriptPrefix() {
+    @MainActor @Test func typingNormalizationPreservesSpanishDictationPrefix() {
         let labelled = TranscriptPasteFormatter.format("Texto\r\nsegunda línea")
-        #expect(DirectTextTyper.normalizedText(labelled) == "Transcript\n\nTexto\nsegunda línea")
+        #expect(DirectTextTyper.normalizedText(labelled) == "Dictado:\nTexto\nsegunda línea")
     }
 
 }

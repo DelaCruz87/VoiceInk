@@ -4,11 +4,11 @@ import Foundation
 import os
 
 enum TranscriptPasteFormatter {
-    // Ad-hoc local override for Eme's agent-facing dictation workflow: every pasted transcript starts with a
-    // minimal context label. Upstream changes to paste routing or transcript semantics may make this stale;
-    // revalidate all CursorPaster entry points and the exact "Transcript\n\n" output before rebasing or updating.
+    // Ad-hoc local override for Eme's Spanish dictation workflow: every pasted transcript starts with a
+    // Spanish heading followed immediately by its text. Upstream changes to paste routing or transcript
+    // semantics may make this stale; revalidate all CursorPaster entry points and the exact "Dictado:\n" output before rebasing or updating.
     static func format(_ text: String) -> String {
-        "Transcript\n\n\(text)"
+        "Dictado:\n\(text)"
     }
 }
 
