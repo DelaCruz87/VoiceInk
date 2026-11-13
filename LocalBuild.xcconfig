@@ -2,8 +2,8 @@
 // Build configuration for local builds with an ad-hoc fallback when no Apple Development identity is available.
 // Applied only by `make local` on top of Release; normal Xcode configurations are unchanged.
 
-// Defaults to ad-hoc signing; make local overrides this when an Apple Development identity is available.
-CODE_SIGN_IDENTITY = -
+// make local selects an Apple Development identity or the ad-hoc fallback.
+// Leave CODE_SIGN_IDENTITY unset here: -xcconfig overrides command-line settings.
 CODE_SIGN_STYLE = Manual
 DEVELOPMENT_TEAM =
 PROVISIONING_PROFILE_SPECIFIER =
@@ -30,13 +30,13 @@ PRODUCT_BUNDLE_IDENTIFIER = $(VOICEINK_LOCAL_BUNDLE_ID_$(TARGET_NAME:identifier)
 // override if upstream changes local bundle metadata or target naming.
 INFOPLIST_KEY_CFBundleDisplayName = VoiceInk-GPL-$(MARKETING_VERSION)
 
-// Ad-hoc local override: dependencies moved into the ENSO companion project on 2026-10-22.
-// Keep the project reference configurable instead of relying on the removed home directory.
-// Revalidate when the source project or whisper framework location changes.
-VOICEINK_WHISPER_FRAMEWORK_PATH = $(SRCROOT)/../../../+PKM/+Obsidian/+Obsidian Plugins/+VoiceInk Companion/dependencies/whisper.cpp-source/build-apple/whisper.xcframework
+// ENSO ad-hoc local override, 2026-11-13: the project moved under Developer and the
+// former relative companion dependency path no longer exists. Reuse the maintained
+// framework outside the vault; revalidate location and API compatibility after updates.
+VOICEINK_WHISPER_FRAMEWORK_PATH = $(HOME)/Developer/dependencies/whisper.cpp/build-apple/whisper.xcframework
 
-// Ad-hoc local override: upstream tag v2.21 retains 2.20 app and 2.13 helper metadata.
+// Ad-hoc local override: upstream tag v2.27 still retains old helper metadata.
 // Match both local bundles to the source release being built. Revalidate against the
 // selected upstream tag and published release whenever this fork is updated.
-MARKETING_VERSION = 2.21
-CURRENT_PROJECT_VERSION = 221
+MARKETING_VERSION = 2.27
+CURRENT_PROJECT_VERSION = 227

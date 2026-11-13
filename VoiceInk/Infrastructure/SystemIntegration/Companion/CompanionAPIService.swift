@@ -601,7 +601,7 @@ final class CompanionAPIService {
             setting("PrimaryRecordingShortcutMode", "Primary Shortcut Mode", "string", .string(recordingShortcutManager.primaryRecordingShortcutMode.rawValue), RecordingShortcutManager.Mode.allCases.map(\.rawValue), "Shortcuts"),
             setting("SecondaryRecordingShortcutMode", "Secondary Shortcut Mode", "string", .string(recordingShortcutManager.secondaryRecordingShortcutMode.rawValue), RecordingShortcutManager.Mode.allCases.map(\.rawValue), "Shortcuts"),
             setting("SecondaryRecordingShortcut", "Secondary Shortcut", "string", .string(recordingShortcutManager.secondaryRecordingShortcut.rawValue), RecordingShortcutManager.ShortcutSelection.allCases.map(\.rawValue), "Shortcuts"),
-            setting("VoiceInkChecksForUpdatesOnLaunch", "Automatically Check for Updates", "boolean", .bool(updaterViewModel.checksForUpdatesWhenDashboardAppears), nil, "General"),
+            setting("VoiceInkChecksForUpdatesOnLaunch", "Automatically Check for Updates", "boolean", .bool(updaterViewModel.automaticallyChecksForUpdates), nil, "General"),
             setting("dashboardDisplayName", "Dashboard Display Name", "string", .string(defaults.string(forKey: "dashboardDisplayName") ?? ""), nil, "Dashboard"),
             setting("WhisperPrompts", "Whisper Prompts", "object", .object(
                 Dictionary(uniqueKeysWithValues: languageOptions.map {
@@ -726,7 +726,7 @@ final class CompanionAPIService {
             }
             recordingShortcutManager.secondaryRecordingShortcut = selection
         case ("VoiceInkChecksForUpdatesOnLaunch", .bool(let value)):
-            updaterViewModel.setChecksForUpdatesWhenDashboardAppears(value)
+            updaterViewModel.setAutomaticallyChecksForUpdates(value)
         case ("dashboardDisplayName", .string(let value)):
             let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines)
             guard normalized.count <= 32 else {
@@ -2331,11 +2331,12 @@ final class CompanionAPIService {
                 isExperimentalFeaturesEnabled: UserDefaults.standard.bool(forKey: "isExperimentalFeaturesEnabled"),
                 restoreClipboardAfterPaste: UserDefaults.standard.bool(forKey: "restoreClipboardAfterPaste"),
                 clipboardRestoreDelay: UserDefaults.standard.double(forKey: "clipboardRestoreDelay"),
+                pasteMethod: PasteMethod.current().rawValue,
+                smartPunctuationEnabled: UserDefaults.standard.bool(forKey: SmartPunctuation.settingsKey),
                 finishAndSendKey: FinishAndSendSettings.selectedKey.rawValue,
                 isAutoLearnDictionaryEnabled: AutoLearnSettings.isEnabled,
-                autoLearnReviewSchedule: AutoLearnSettings.reviewSchedule.rawValue,
-                autoLearnProvider: AutoLearnSettings.selectedProvider?.rawValue,
-                autoLearnModel: AutoLearnSettings.selectedModel
+                autoLearnMinimumCorrections: AutoLearnSettings.minimumCorrections,
+                autoLearnAIReviewMode: AutoLearnSettings.aiReviewMode.rawValue
             )
             : nil
         return BackupFile(

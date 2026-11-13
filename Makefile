@@ -1,8 +1,9 @@
-# Define a directory for dependencies in the user's home folder
-DEPS_DIR := $(HOME)/VoiceInk-Dependencies
+# ENSO ad-hoc local override, 2026-11-13: reuse dependencies outside the vault and
+# preserve build caches. Revalidate these defaults after source/dependency moves.
+DEPS_DIR ?= $(HOME)/Developer/dependencies
 WHISPER_CPP_DIR := $(DEPS_DIR)/whisper.cpp
 FRAMEWORK_PATH := $(WHISPER_CPP_DIR)/build-apple/whisper.xcframework
-LOCAL_DERIVED_DATA := $(CURDIR)/.local-build
+LOCAL_DERIVED_DATA ?= $(CURDIR)/.local-build
 LOCAL_CODESIGN_IDENTITY ?=
 # Local GPL override requested by Eme on 2026-10-23: version the exported bundle,
 # not PRODUCT_NAME. Revalidate if upstream changes local version metadata or packaging.
@@ -55,7 +56,6 @@ build: setup
 # Build locally with stable Apple Development signing when available.
 local: check setup
 	@echo "Building VoiceInk for local use (no Apple Developer certificate required)..."
-	@rm -rf "$(LOCAL_DERIVED_DATA)"
 	@SIGNING_IDENTITY="$(LOCAL_CODESIGN_IDENTITY)"; \
 	if [ -z "$$SIGNING_IDENTITY" ]; then \
 		SIGNING_IDENTITIES=$$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development: / { print $$2 }'); \

@@ -273,7 +273,7 @@ export = call('actions', {'action': 'exportBackup', 'args': {'categories': ['gen
 backup = call('artifacts/' + export['id'])
 general = backup['generalSettings']
 assert general['finishAndSendKey'] == 'commandEnter'
-assert 'isAutoLearnDictionaryEnabled' in general and 'autoLearnReviewSchedule' in general
+assert all(key in general for key in ('isAutoLearnDictionaryEnabled', 'autoLearnMinimumCorrections', 'autoLearnAIReviewMode', 'pasteMethod', 'smartPunctuationEnabled'))
 print('PASS disabled replacement semantics, Finish and Send, and current general backup fields')
 PY
 
