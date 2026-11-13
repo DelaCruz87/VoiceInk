@@ -3,7 +3,7 @@ report_id: rpt-94ac1d5f722b
 title: Plan y validación de la versión ajustada de VoiceInk - 13 de noviembre de 2026
 author: Codex
 date: 2026-11-13
-status: plan propuesto; revisión adversarial previa a implementación
+status: revisión adversarial resuelta; implementación delegada autorizada
 source_session: 01a1d62f-ccfd-7c00-9e27-916a8c00d08a
 ---
 
@@ -17,8 +17,8 @@ La base de código es upstream 2.27 más los ajustes locales ya conservados y el
 
 - [x] Leer el estado vivo de repositorio, instalación y proveedores.
 - [x] Comprobar firma, helper, permisos, inicio automático y semántica de los registros antiguos.
-- [ ] Revisar este plan con Claude Opus 5.5 y resolver los hallazgos que impidan ejecutar con confianza. Motivo: revisión aún no enviada al cerrar esta primera versión del plan.
-- [ ] Implementar y probar con Gemini Hydrogen. Motivo: depende de la revisión adversarial.
+- [x] Revisar este plan con Claude Opus 5.5 y resolver los hallazgos que impidan ejecutar con confianza. Dictamen inicial revise; resolución de los cinco hallazgos bloqueantes recogida abajo antes de autorizar código.
+- [ ] Implementar y probar con Gemini Hydrogen. Motivo: revisión resuelta; ejecución delegada en preparación con los límites finales.
 - [ ] Probar inferencia de Refine con una muestra sintética acotada y validar el artefacto final firmado. Motivo: depende del código candidato.
 - [ ] Sustituir una sola vez la instalación, cuando esté inactiva, y comprobar operación y conservación. Motivo: depende de aceptación previa del artefacto.
 - [ ] Confirmar las copias Markdown, SiYuan y Craft. Motivo: publicación mediante el plugin común y su cola persistente; conservar pendientes e identificadores.
@@ -121,7 +121,51 @@ Claude debe intentar refutar: suficiencia del prompt, falsos positivos del guard
 
 Su entrega debe separar hallazgos que requieren corregir el plan, recomendaciones opcionales y premisas que ha comprobado leyendo las fuentes. Codex decide y documenta cada resolución antes de autorizar implementación.
 
-## Copias y referencias
+## Resolución adversarial y orden de implementación
+
+Claude Opus 5.5 revisó las fuentes y los recibos reales en una única inferencia, mediante proveedor firstParty. Su [revisión adversarial](file:///Users/eme/Developer/+PROJECTS/AIGILITY/Obsidian%20-%20Plugins%20-%20AIgility%20Dictation/+AI%20-%20Voice/+Voice%20Dictation/+VoiceInk/VoiceInk/Revisi%C3%B3n%20adversarial%20de%20VoiceInk%20ajustada%20-%2013%20de%20noviembre%20de%202026.md) emitió revise, con cinco hallazgos bloqueantes. La [verificación de modelo y evidencias](file:///Users/eme/.local/state/voiceink-adjusted-release/2026-11-13/adversarial/opus-adversarial/verification.json) acredita el resultado. El primer verificador rechazó una referencia de preflight que el encargo sí permitía; se corrigió y revalidó la misma respuesta, sin otra llamada al modelo.
+
+Codex acepta los cinco cambios de especificación siguientes. La implementación queda autorizada solo con estos límites; cualquier imposibilidad material se comunica antes de cambiar la instalación.
+
+| Hallazgo | Resolución elegida y evidencia de aceptación |
+|---|---|
+| F1. Actualizador | En LOCAL_BUILD no crear ni arrancar el controlador Sparkle. El delegado también rechaza todos los tipos de comprobación. Un Info.plist local seleccionado únicamente para el target de la app excluye SUFeedURL y SUPublicEDKey y desactiva comprobaciones e instalador; no se aplica el plist de la app al helper ni a paquetes. Companion rechaza checkForUpdates con 409 y la activación de comprobaciones automáticas con 422; menús y Ajustes ofrecen información local. No arrancar anuncios remotos en LOCAL_BUILD ni modificar claves SU* existentes en preferencias. La revisión formuló una premisa de protección ya existente; el plan inicial ya señalaba que esa protección faltaba. Se acepta el refuerzo técnico, no esa atribución. |
+| F2. Compilación | Cambiar CURRENT_PROJECT_VERSION a 227.1 en el LocalBuild.xcconfig del árbol candidato; conservar MARKETING_VERSION 2.27, LOCAL_BUILD e identidades GPL. Usar xcodebuild directo con certificado explícito, sin make local, make run, make release ni exportar a Downloads. Comprobar ambos plist, firma, entitlements y requisitos antes de instalar. |
+| F3. Prueba nativa | Elegir la variante CompanionTest: derivar el nombre de servicio local del bundle anfitrión y preparar en la copia de prueba el helper con ID ...GPL.CompanionTest.RefineXPC antes de firmarla. Producción sigue resolviendo ...GPL.RefineXPC. El harness de prueba usa el mismo constructor de petición, política y motor real de Refine, pesos fijados en solo lectura, sin descargas, sin historial o atajos de producción. Debe probarse la conexión XPC y no solo un proveedor simulado. |
+| F4. Vuelta atrás | Prohibido modificar cualquier modelo o esquema SwiftData. Los ajustes nuevos se guardan en UserDefaults y campos opcionales de GeneralBackup. El diagnóstico usa el campo ya existente aiRequestSystemMessage con versión/hash de instrucciones y metadatos compactos, sin persistir el vocabulario completo ni transcripciones adicionales. Comprobar por diff que los modelos persistentes no cambian. |
+| F5. Marcas habladas | Parser determinista después de palabras de activación y antes de la corrección fonética. Solo pares completos: abre pregunta/cierra pregunta y deletreo literal/fin deletreo. Los tramos resueltos se protegen frente a fonética y reemplazos y se comprueban tras Refine; si el modelo los altera, se devuelve el texto previo ya formateado. La marca pregunta aislada se excluye por ambigua. El parser no depende de SkipShortEnhancement y los casos incompletos, entre comillas o dentro de código conservan el texto. |
+
+Resoluciones adicionales:
+
+- F6: guard español a inglés solo con al menos ocho palabras útiles y probabilidades es/en de 0,8 o superiores, excluyendo vocabulario, URLs y código del cálculo. Mantener sin clasificación agresiva el texto corto, mixto o inglés intencional. Se prueban falsos positivos y negativos; un resultado inválido conserva el texto previo, no una traducción reparada por otro modelo.
+- F7: un ajuste global de instrucciones, límite 4.096 caracteres; vacío equivale al valor predeterminado probado. Restablecer instrucciones originales escribe el prompt upstream exacto. El recomendado solo será predeterminado si la comparación real no degrada idioma, negaciones, cifras y nombres. No añadir el prompt a PreparationIdentity ni recargar pesos por editar instrucciones. Delimitar el texto dictado como datos y probar que órdenes como traduce esto o escribe un poema no se ejecutan.
+- F8: la recuperación usa SQLite consistente y plist, nunca la exportación JSON simplificada que pierde isEnabled. No importar la referencia histórica de nueve modos. El baseline será el estado vivo inmediatamente anterior al swap, incluidos los dos modos actuales y sus identificadores, revisión de diccionario y atajos; si Eme lo cambia, se conserva su nuevo estado.
+- F9: staging privado; consultar su registro tras compilar y desregistrar una vez únicamente si estuviera habilitado. No lanzar el candidato GPL. Conservarlo comprimido cuando no se use. Se mantienen las filas históricas deshabilitadas.
+- F10: confirmar pesos locales de Refine y Parakeet antes y después, sin descargar. Medir primera inferencia y segunda en caliente con texto sintético en el harness aislado. Tras instalar, confirmar identidad y permisos del proceso real; no fabricar una captura ni pegar pruebas en el trabajo de Eme.
+- F11: los scripts de prueba comprueban el PID y ruta de producción actuales, no la ruta obsoleta VoiceInk-GPL.app, y comparan que sus almacenes no hayan cambiado por la prueba.
+- F12: registrar commit base, hash del parche, inventario del árbol fuente y configuración. El candidato que se instala debe coincidir con ese inventario y con el código integrado. No modificar ni volver a firmar el candidato final después de aceptarlo; las copias CompanionTest son artefactos distintos.
+- F13: la cabecera mantiene el alcance ya autorizado de todas las rutas de pegado, incluido repetir desde historial. No hace falta otra confirmación para conservar ese alcance. Texto vacío o solo espacios no produce una cabecera huérfana; retirar líneas vacías iniciales sin destruir la sangría de la primera línea con contenido.
+
+La comparación nativa se limita a una matriz representativa, serial y sintética: español, inglés intencional, mezcla técnica, negaciones/cifras, órdenes tratadas como datos y marcas resueltas. Incluir casos con vocabulario completo y sin vocabulario para separar el efecto de la longitud. Las decenas de variantes de puntuación y casos incompletos se cubren con pruebas deterministas, sin multiplicar todas las inferencias. No se convierte una mejora de latencia observada en una afirmación de causalidad sobre CPU o memoria histórica.
+
+Comando de compilación fijado para Gemini, una vez que haya preparado los archivos locales y pasado las pruebas previas:
+
+```
+xcodebuild \
+  -project "/Users/eme/.local/state/voiceink-adjusted-release/2026-11-13/source/VoiceInk.xcodeproj" \
+  -scheme VoiceInk -configuration Release \
+  -derivedDataPath "/Users/eme/.local/state/voiceink-adjusted-release/2026-11-13/DerivedData" \
+  -xcconfig "/Users/eme/.local/state/voiceink-adjusted-release/2026-11-13/source/LocalBuild.xcconfig" \
+  CODE_SIGN_IDENTITY=375709853770E19939779DFA288D2BF8CD6F473D \
+  CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM="" \
+  CODE_SIGN_ENTITLEMENTS="/Users/eme/.local/state/voiceink-adjusted-release/2026-11-13/source/VoiceInk/VoiceInk.local.entitlements" \
+  VOICEINK_WHISPER_FRAMEWORK_PATH="/Users/eme/Developer/_dependencies/whisper.cpp/build-apple/whisper.xcframework" \
+  build
+```
+
+Si se reutiliza SourcePackages, se conserva la revisión del lockfile y no se actualizan paquetes ni autorizaciones de macros globales. El build local no usa scripts/release.sh, cuyo requisito de versión entera queda fuera del alcance.
+
+## Copias de esta revisión del plan
 
 La fuente editable es este Markdown. Se propaga a SiYuan en el padre espejo vivo del proyecto y a Craft mediante AIgility Report y su cola persistente, manteniendo report_id e identificadores de las copias. Si falla un destino se conserva su pendiente; no se declara verificado ni se escribe por defecto en Fibery.
 
