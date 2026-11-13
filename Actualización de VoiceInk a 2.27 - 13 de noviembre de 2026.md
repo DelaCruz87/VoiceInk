@@ -51,11 +51,11 @@ La instalación anterior estaba firmada ad hoc y su identidad dependía del hash
 
 El cambio desde la firma anterior todavía necesitó la concesión protegida normal de macOS. Se utilizó la aplicación final en Ajustes y el mismo binario se reinició después de la autorización, sin recompilar. El control y la captura de pantalla son efectivos y sus registros corresponden al certificado nuevo. El inicio automático apunta a la instalación 2.27.
 
-El indicador de AVCaptureDevice conserva micrófono no determinado, aunque la ruta real AUHAL ha capturado audio correctamente. Esta discrepancia diagnóstica ya existía en la instalación anterior. Se preservó el funcionamiento comprobado sin resetear el micrófono ni recompilar para cambiar solo el indicador. Véase la [verificación de permisos](file:///Users/eme/.local/state/voiceink-update/2026-11-13-01a1d62f/verificacion-permisos-final.json).
+En el checkpoint anterior a la concesión posterior del micrófono, AVCaptureDevice mostraba notDetermined, aunque la ruta real AUHAL ya había capturado audio correctamente. Esa discrepancia diagnóstica también existía en la instalación anterior y no requirió recompilar ni resetear el micrófono. Después Eme concedió el permiso y el indicador pasó a granted, como confirma el [estado posterior de permisos, 13 de noviembre a las 20:53 UTC](file:///Users/eme/.local/state/voiceink-tuning/2026-11-13-01a1d62f/estado-actual-metadatos.json). La [verificación de permisos](file:///Users/eme/.local/state/voiceink-update/2026-11-13-01a1d62f/verificacion-permisos-final.json) conserva el checkpoint anterior; no describe el estado posterior.
 
 ## Conservación de datos y ajustes
 
-La comparación semántica de los almacenes conservó exactamente los datos originales:
+El snapshot de la comparación semántica, tomado al finalizar la instalación y antes de los cambios posteriores de Eme, conservó exactamente los datos originales:
 
 - 1.550 transcripciones.
 - 1.648 términos de diccionario y 25 reemplazos.
@@ -97,3 +97,15 @@ La instrucción vigente de Eme establece este Markdown dentro del proyecto real 
 SiYuan queda como tercera copia pendiente. No se ha creado allí el informe. Su aplicación entra en Boot timeout a los 300 segundos y cierra limpiamente el kernel durante la preparación de la base de datos. Se comprobó un único arranque normal de recuperación; no se realizaron cambios de configuración, sincronización, índices o seguridad ni se continuó con un bucle de reinicios.
 
 Una llamada nativa confirmó la inserción del [bloque propio +PROJECTS](siyuan://blocks/20261113211418-1ozgi56) y su [párrafo](siyuan://blocks/20261113211418-6lfomot) bajo el [documento Developer](siyuan://blocks/20261110232147-n278cp2). La lectura posterior falló porque el kernel se cerró. Esos dos identificadores deben reconciliarse antes de propagar la tercera copia. Ninguna de las creaciones anteriores de documentos llegó a confirmarse; tras el arranque se comprobó que no habían dejado documentos ni encabezados propios.
+
+## Lecciones de permisos para la próxima reinstalación
+
+La fila antigua de ScreenCapture seguía autorizada (auth_value 2) pero ligada al cdhash 13ac6... de la firma ad hoc anterior. Apagar y encender el interruptor mantuvo ese csreq antiguo. La solución aplicada fue `tccutil reset ScreenCapture com.prakashjoshipax.VoiceInk.GPL` y volver a añadir la [aplicación final instalada](file:///Applications/VoiceInk-GPL-2.27.app). No hizo falta resetear Accessibility después de que Eme añadiera la aplicación final.
+
+Para la siguiente actualización se compara primero la identidad firmada y su designated requirement (la condición con la que macOS reconoce el código autorizado). Si la autorización ya corresponde al certificado y al identificador estables, se conserva. Si conserva el requisito de una firma antigua, se prepara el reset dirigido y la readición de la aplicación final antes de la primera autorización, evitando conceder permisos a una copia de compilación o a una versión retirada.
+
+Antes de abrir la versión final se respaldan y se retiran las copias antiguas por su ruta exacta, y se cancelan sus registros concretos en Launch Services. La selección se limita a las copias verificadas; no se borran datos, llaveros ni otras aplicaciones. La [evidencia de copias](file:///Users/eme/.local/state/voiceink-update/2026-11-13-01a1d62f/copias-aplicacion.json) y los [registros de aplicaciones](file:///Users/eme/.local/state/voiceink-update/2026-11-13-01a1d62f/registros-aplicacion.json) documentan lo realizado en esta actualización.
+
+La autenticación que exija macOS, incluido Touch ID, puede requerir intervención de Eme. El procedimiento reduce a una sola concesión la instalación final; no promete automatizar la autenticación del sistema. Tampoco justifica recompilar por un indicador diagnóstico del micrófono cuando la captura AUHAL real ya funciona.
+
+La [guía de reinstalación en una sola pasada](file:///Users/eme/Developer/+PROJECTS/AIGILITY/Obsidian%20-%20Plugins%20-%20AIgility%20Dictation/+AI%20-%20Voice/+Voice%20Dictation/+VoiceInk/VoiceInk/Gu%C3%ADa%20de%20reinstalaci%C3%B3n%20de%20VoiceInk%20en%20una%20sola%20pasada.md), también [publicada en Craft](https://docs.craft.do/editor/d/ae0e2b12-b647-076b-76d4-4c88f0b04030/943ee821-bf49-9ea5-7e74-ceeda2335d4f), recoge los pasos y la especificación para que la próxima compilación avise de novedades sin instalar el binario oficial sobre este fork. Esa protección futura no se ha implementado ni compilado en este trabajo documental.
