@@ -49,8 +49,12 @@ setup: whisper
 	@echo "Whisper framework is ready at $(FRAMEWORK_PATH)"
 	@echo "Please ensure your Xcode project references the framework from this new location."
 
+# ENSO ad-hoc local override, 2026-11-13: forward the setup framework path into
+# Xcode so DEPS_DIR overrides govern both dependency setup and linking. Revalidate
+# the setting name if upstream changes framework references or build targets.
 build: setup
 	xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Debug CODE_SIGN_IDENTITY="" \
+		VOICEINK_WHISPER_FRAMEWORK_PATH="$(FRAMEWORK_PATH)" \
 		build
 
 # Build locally with stable Apple Development signing when available.
@@ -77,6 +81,7 @@ local: check setup
 	xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Release \
 		-derivedDataPath "$(LOCAL_DERIVED_DATA)" \
 		-xcconfig LocalBuild.xcconfig \
+		VOICEINK_WHISPER_FRAMEWORK_PATH="$(FRAMEWORK_PATH)" \
 		CODE_SIGN_IDENTITY="$$SIGNING_IDENTITY" \
 		CODE_SIGNING_REQUIRED="$$SIGNING_REQUIRED" \
 		CODE_SIGNING_ALLOWED=YES \
