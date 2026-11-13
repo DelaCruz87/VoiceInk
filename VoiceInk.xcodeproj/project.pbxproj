@@ -96,6 +96,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Info.local.plist,
 			);
 			target = E11473AF2CBE0F0A00318EE4 /* VoiceInk */;
 		};
@@ -638,7 +639,8 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = VoiceInk/Info.plist;
+				INFOPLIST_FILE = "$(VOICEINK_APP_INFO_PLIST)";
+				VOICEINK_APP_INFO_PLIST = VoiceInk/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "VoiceInk Dev";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -674,7 +676,8 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = VoiceInk/Info.plist;
+				INFOPLIST_FILE = "$(VOICEINK_APP_INFO_PLIST)";
+				VOICEINK_APP_INFO_PLIST = VoiceInk/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = VoiceInk;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";

@@ -18,8 +18,14 @@ struct VoiceInkTests {
         )
     }
 
-    @Test func transcriptPasteFormatterKeepsHeadingForEmptyText() {
-        #expect(TranscriptPasteFormatter.format("") == "Dictado:\n")
+    @Test func transcriptPasteFormatterSkipsEmptyText() {
+        #expect(TranscriptPasteFormatter.format("") == ""
+        )
+        #expect(TranscriptPasteFormatter.format(" \n  ") == "")
+    }
+
+    @Test func transcriptPasteFormatterRemovesLeadingBlankLines() {
+        #expect(TranscriptPasteFormatter.format(" \n\n  Texto") == "Dictado:\n  Texto")
     }
 
     @Test func transcriptPasteFormatterPreservesTranscriptVerbatim() {

@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import LLMkit
+import NaturalLanguage
+import CryptoKit
 import SwiftData
 import os
 
@@ -189,18 +191,18 @@ class AIEnhancementService: ObservableObject {
 
         if provider == .voiceInkRefine {
             do {
-                let result = try await aiService.enhanceWithVoiceInkRefine(transcript: text, vocabulary: vocabulary)
+                let instructions = VoiceInkRefineService.effectiveInstructions
+                let result = try await aiService.voiceInkRefineService.enhance(transcript: text, vocabulary: vocabulary, instructions: instructions)
                 let filteredResult = AIEnhancementOutputFilter.filter(
                     result.trimmingCharacters(in: .whitespacesAndNewlines)
                 )
                 guard !filteredResult.isEmpty else {
                     throw EnhancementError.enhancementFailed
                 }
-                return (
-                    filteredResult,
-                    nil,
-                    text
-                )
+                let decision = RefineOutputPolicy.apply(input: text, rawOutput: filteredResult, vocabulary: vocabulary.terms)
+                let digest = SHA256.hash(data: Data(instructions.utf8)).map { String(format: "%02x", $0) }.joined()
+                logger.notice("Refine fallback reason=\(decision.reason, privacy: .public)")
+                return (decision.text, "refine-v1 sha256=\(digest) policy=\(decision.reason)", nil)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {

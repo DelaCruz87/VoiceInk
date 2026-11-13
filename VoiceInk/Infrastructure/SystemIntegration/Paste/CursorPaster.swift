@@ -8,7 +8,12 @@ enum TranscriptPasteFormatter {
     // Spanish heading followed immediately by its text. Upstream changes to paste routing or transcript
     // semantics may make this stale; revalidate all CursorPaster entry points and the exact "Dictado:\n" output before rebasing or updating.
     static func format(_ text: String) -> String {
-        "Dictado:\n\(text)"
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "" }
+        var lines = text.components(separatedBy: .newlines)
+        while let first = lines.first, first.trimmingCharacters(in: .whitespaces).isEmpty {
+            lines.removeFirst()
+        }
+        return "Dictado:\n" + lines.joined(separator: "\n")
     }
 }
 
@@ -82,6 +87,9 @@ class CursorPaster {
         // SmartPunctuation leaves multiline text unchanged, preserving the literal label and transcript.
         // Revalidate all delivery methods and Auto Learn snapshots if upstream changes either transform.
         let labelledText = TranscriptPasteFormatter.format(text)
+        guard !labelledText.isEmpty else {
+            return (PasteOutcome(result: .commandNotPosted, autoLearnGeneration: nil), nil)
+        }
         let originalText = method.usesClipboard ? labelledText : DirectTextTyper.normalizedText(labelledText)
         var textToDeliver = originalText
         let smartPunctuation = UserDefaults.standard.bool(forKey: SmartPunctuation.settingsKey)

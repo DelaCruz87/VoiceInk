@@ -5,7 +5,7 @@ import Foundation
 // com.prakashjoshipax.VoiceInk.RefineXPC is valid for the App Store bundle, not for GPL.
 // Revalidate this if the local app bundle id or upstream XPC service name changes.
 #if LOCAL_BUILD
-let voiceInkRefineXPCServiceName = "com.prakashjoshipax.VoiceInk.GPL.RefineXPC"
+let voiceInkRefineXPCServiceName = (Bundle.main.bundleIdentifier ?? "com.prakashjoshipax.VoiceInk.GPL") + ".RefineXPC"
 let voiceInkRefineXPCErrorDomain = "com.prakashjoshipax.VoiceInk.GPL.RefineXPC"
 #else
 let voiceInkRefineXPCServiceName = "com.prakashjoshipax.VoiceInk.RefineXPC"

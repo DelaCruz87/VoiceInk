@@ -137,7 +137,16 @@ class TranscriptionPipeline {
                 text = processedText
             }
 
-            text = try await vocabulary.correctTranscription(text)
+            let spoken = SpokenDictationFormatter.parse(
+                text, vocabulary: vocabulary.terms,
+                enabled: UserDefaults.standard.object(forKey: "SpokenDictationMarkersEnabled") as? Bool ?? true
+            )
+            var correctedSegments: [SpokenDictationFormatter.Segment] = []
+            for segment in spoken.segments {
+                let corrected = segment.protected ? segment.text : try await vocabulary.correctTranscription(segment.text)
+                correctedSegments.append(.init(text: corrected, protected: segment.protected))
+            }
+            text = correctedSegments.map(\.text).joined()
             if shouldCancel() {
                 await finishCanceledTranscription()
                 return
@@ -151,11 +160,21 @@ class TranscriptionPipeline {
                     ?? resolvedOutputConfiguration.mode ?? transcriptionConfiguration.mode
             )
 
-            if formattingConfiguration.isTextFormattingEnabled {
-                text = ParagraphFormatter.format(text)
+            if spoken.protectedValues.isEmpty {
+                if formattingConfiguration.isTextFormattingEnabled { text = ParagraphFormatter.format(text) }
+                text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
+            } else {
+                // Apply replacements only to unprotected text. Format the entire result with
+                // unique placeholders, then restore spans only if every placeholder survives.
+                let processed = correctedSegments.map { segment in
+                    segment.protected ? segment : SpokenDictationFormatter.Segment(
+                        text: WordReplacementService.shared.applyReplacements(to: segment.text, using: modelContext), protected: false)
+                }
+                let unformatted = processed.map(\.text).joined()
+                if formattingConfiguration.isTextFormattingEnabled {
+                    text = SpokenDictationFormatter.formatProtected(processed, using: ParagraphFormatter.format)
+                } else { text = unformatted }
             }
-
-            text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
             let cleanedText = text
 
             let actualDuration = await AudioFileMetadata.duration(for: audioURL)
@@ -232,13 +251,17 @@ class TranscriptionPipeline {
                             contextSnapshot: contextSnapshot,
                             vocabulary: vocabulary
                         )
-                        transcription.enhancedText = enhancementResult.text
+                        let safeEnhancedText = spoken.preservesProtectedValues(in: enhancementResult.text) ? enhancementResult.text : textForAI
+                        if safeEnhancedText != enhancementResult.text {
+                            logger.notice("Refine output discarded because a protected spoken marker changed")
+                        }
+                        transcription.enhancedText = safeEnhancedText
                         transcription.promptName =
                             enhancementResult.promptName ?? resolvedEnhancementConfiguration.prompt?.title
                         transcription.enhancementDuration = enhancementResult.duration
                         transcription.aiRequestSystemMessage = enhancementResult.systemMessage
                         transcription.aiRequestUserMessage = enhancementResult.userMessage
-                        finalText = enhancementResult.text
+                        finalText = safeEnhancedText
                     } catch {
                         let errorDescription = EnhancementFailureFormatter.description(for: error)
                         let failureMessage = EnhancementFailureFormatter.message(description: errorDescription)

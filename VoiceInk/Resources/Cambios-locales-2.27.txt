@@ -1,0 +1,4 @@
+VoiceInk GPL 2.27 - compilación local 227.1
+Base: VoiceInk upstream v2.27.
+
+Esta versión añade instrucciones configurables para Refine, una protección prudente de idioma, marcas habladas delimitadas y la cabecera de dictado. Las actualizaciones y los anuncios remotos están desactivados en la compilación local. Este documento es informativo y no instala actualizaciones.

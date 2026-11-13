@@ -190,7 +190,9 @@ class ImportExportService {
             finishAndSendKey: FinishAndSendSettings.selectedKey.rawValue,
             isAutoLearnDictionaryEnabled: AutoLearnSettings.isEnabled,
             autoLearnMinimumCorrections: AutoLearnSettings.minimumCorrections,
-            autoLearnAIReviewMode: AutoLearnSettings.aiReviewMode.rawValue
+            autoLearnAIReviewMode: AutoLearnSettings.aiReviewMode.rawValue,
+            voiceInkRefineInstructions: UserDefaults.standard.string(forKey: "VoiceInkRefineInstructions") ?? "",
+            spokenDictationMarkersEnabled: UserDefaults.standard.object(forKey: "SpokenDictationMarkersEnabled") as? Bool
         )
 
         let exportedSettings = BackupFile(

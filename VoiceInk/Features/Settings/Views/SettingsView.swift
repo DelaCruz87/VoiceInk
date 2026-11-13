@@ -15,6 +15,7 @@ struct SettingsView: View {
     @ObservedObject private var mediaController = MediaController.shared
     @ObservedObject private var playbackController = PlaybackController.shared
     @AppStorage(OnboardingSettings.completedV2Key) private var hasCompletedOnboardingV2 = true
+    @AppStorage("SpokenDictationMarkersEnabled") private var spokenDictationMarkersEnabled = true
     @AppStorage("enableAnnouncements") private var enableAnnouncements = true
     @AppStorage("restoreClipboardAfterPaste") private var restoreClipboardAfterPaste = true
     @AppStorage("clipboardRestoreDelay") private var clipboardRestoreDelay = 2.0
@@ -238,6 +239,7 @@ struct SettingsView: View {
             }
 
             Section("General") {
+                Toggle("Interpret explicit spoken question and spelling markers", isOn: $spokenDictationMarkersEnabled)
                 Toggle("Hide Dock Icon", isOn: $menuBarManager.isMenuBarOnly)
 
                 Toggle(
@@ -249,6 +251,15 @@ struct SettingsView: View {
                 )
                 .disabled(launchAtLoginManager.isUpdating)
 
+                #if LOCAL_BUILD
+                Text("VoiceInk GPL 2.27 (227.1) - upstream v2.27")
+                Text("This local build does not fetch updates or announcements.")
+                Button("Local change notes") {
+                    if let url = Bundle.main.url(forResource: "Cambios-locales-2.27", withExtension: "txt") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                #else
                 Toggle(
                     "Automatically Check for Updates",
                     isOn: Binding(
@@ -266,11 +277,14 @@ struct SettingsView: View {
                         }
                     }
 
+                #endif
                 HStack {
+                    #if !LOCAL_BUILD
                     Button("Check for Updates") {
                         updaterViewModel.checkForUpdates()
                     }
                     .disabled(!updaterViewModel.canCheckForUpdates)
+                    #endif
 
                     Button("Reset Onboarding") {
                         showResetOnboardingAlert = true

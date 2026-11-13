@@ -15,11 +15,14 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
     private let defaults = UserDefaults.standard
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "updates")
     private var subscriptions = Set<AnyCancellable>()
+    #if !LOCAL_BUILD
     private lazy var updaterController = SPUStandardUpdaterController(
         startingUpdater: false,
         updaterDelegate: self,
         userDriverDelegate: nil
     )
+
+    #endif
 
     @Published private(set) var canCheckForUpdates = false
     @Published private(set) var automaticallyChecksForUpdates = false
@@ -27,6 +30,7 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
     override init() {
         super.init()
 
+        #if !LOCAL_BUILD
         let updater = updaterController.updater
 
         // The Dashboard-only implementation kept its own preference and forced
@@ -53,23 +57,31 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
             .store(in: &subscriptions)
 
         updaterController.startUpdater()
+        #endif
     }
 
     func setAutomaticallyChecksForUpdates(_ value: Bool) {
+        #if !LOCAL_BUILD
         guard automaticallyChecksForUpdates != value else { return }
         updaterController.updater.automaticallyChecksForUpdates = value
+        #endif
     }
 
     func checkForUpdates() {
+        #if !LOCAL_BUILD
         guard canCheckForUpdates else { return }
 
         // This action also brings an existing update/progress window into focus.
         // Manual checks remain available when automatic checks are off.
         logger.notice("Update check requested source=manual")
         updaterController.checkForUpdates(nil)
+        #endif
     }
 
     func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
+        #if LOCAL_BUILD
+        throw NSError(domain: "com.prakashjoshipax.voiceink.updates", code: 2, userInfo: [NSLocalizedDescriptionKey: "Updates are disabled in the local build."])
+        #else
         // Protect every non-manual entry point, including a scheduled check
         // queued just before the user disabled automatic checks.
         guard updateCheck == .updates || updater.automaticallyChecksForUpdates else {
@@ -81,6 +93,7 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
             )
         }
         logger.notice("Update check started kind=\(updateCheck.rawValue, privacy: .public)")
+        #endif
     }
 
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
@@ -126,7 +139,11 @@ struct CheckForUpdatesView: View {
     @ObservedObject var updaterViewModel: UpdaterViewModel
 
     var body: some View {
+        #if LOCAL_BUILD
+        Text("VoiceInk GPL 2.27 (227.1) - upstream v2.27")
+        #else
         Button("Check for Updates…", action: updaterViewModel.checkForUpdates)
             .disabled(!updaterViewModel.canCheckForUpdates)
+        #endif
     }
 }

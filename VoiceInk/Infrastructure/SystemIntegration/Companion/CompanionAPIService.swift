@@ -139,6 +139,22 @@ final class CompanionAPIService {
                 let action = try decode(CompanionActionRequest.self, from: request.body)
                 return try json(try await performAction(action))
 
+            case ("POST", "/v1/test/refine"):
+                guard Bundle.main.bundleIdentifier == "com.prakashjoshipax.VoiceInk.GPL.CompanionTest",
+                    ProcessInfo.processInfo.environment["VOICEINK_COMPANION_REFINE_TEST"] == "1" else {
+                    throw CompanionRouteError(404, "not_found", "Unknown API endpoint")
+                }
+                let fixture = try decode(RefineTestRequest.self, from: request.body)
+                guard fixture.text.count <= 4096, fixture.instructions.count <= 4096,
+                    fixture.vocabulary.count <= 5000 else {
+                    throw CompanionRouteError(422, "invalid_value", "Fixture exceeds test bounds")
+                }
+                let started = Date()
+                let vocabulary = RecordingVocabulary(savedTerms: fixture.vocabulary)
+                let result = try await aiService.voiceInkRefineService.enhance(transcript: fixture.text, vocabulary: vocabulary, instructions: fixture.instructions)
+                let decision = RefineOutputPolicy.apply(input: fixture.text, rawOutput: result, vocabulary: fixture.vocabulary)
+                return try json(RefineTestResponse(rawOutput: result, output: decision.text, languageFallback: decision.reason == "language", policyReason: decision.reason, elapsedSeconds: Date().timeIntervalSince(started)))
+
             case ("POST", "/v1/review"):
                 let review = try decode(CompanionReviewRequest.self, from: request.body)
                 return try json(try await reviewSuggestions(review))
@@ -578,6 +594,8 @@ final class CompanionAPIService {
             setting("restoreClipboardAfterPaste", "Restore Clipboard", "boolean", .bool(defaults.bool(forKey: "restoreClipboardAfterPaste")), nil, "Output"),
             setting("clipboardRestoreDelay", "Clipboard Restore Delay", "number", .number(defaults.double(forKey: "clipboardRestoreDelay")), nil, "Output"),
             setting(RecorderDisplaySettingsKeys.showLiveTranscript, "Show Live Transcript", "boolean", .bool(defaults.bool(forKey: RecorderDisplaySettingsKeys.showLiveTranscript)), nil, "Interface"),
+            setting("VoiceInkRefineInstructions", "Refine Instructions", "string", .string(defaults.string(forKey: "VoiceInkRefineInstructions") ?? ""), nil, "General"),
+            setting("SpokenDictationMarkersEnabled", "Spoken Dictation Markers", "boolean", .bool(defaults.object(forKey: "SpokenDictationMarkersEnabled") as? Bool ?? true), nil, "General"),
             setting("enableAnnouncements", "Enable Announcements", "boolean", .bool(defaults.bool(forKey: "enableAnnouncements")), nil, "Interface"),
             setting(CleanupSettingsKeys.isAudioCleanupEnabled, "Automatic Audio Cleanup", "boolean", .bool(defaults.bool(forKey: CleanupSettingsKeys.isAudioCleanupEnabled)), nil, "Retention"),
             setting(CleanupSettingsKeys.audioRetentionPeriod, "Audio Retention Days", "number", .number(Double(defaults.integer(forKey: CleanupSettingsKeys.audioRetentionPeriod))), nil, "Retention"),
@@ -627,7 +645,17 @@ final class CompanionAPIService {
             ("restoreClipboardAfterPaste", .bool(let value)),
             (RecorderDisplaySettingsKeys.showLiveTranscript, .bool(let value)):
             defaults.set(value, forKey: request.key)
+        case ("VoiceInkRefineInstructions", .string(let value)):
+            guard value.count <= 4096 else { throw CompanionRouteError(422, "invalid_value", "Instructions exceed 4096 characters") }
+            defaults.set(value, forKey: request.key)
+        case ("SpokenDictationMarkersEnabled", .bool(let value)):
+            defaults.set(value, forKey: request.key)
+        case ("VoiceInkRefineInstructions", _), ("SpokenDictationMarkersEnabled", _):
+            throw CompanionRouteError(422, "invalid_value", "Invalid Refine settings value")
         case ("enableAnnouncements", .bool(let value)):
+            #if LOCAL_BUILD
+            if value { throw CompanionRouteError(422, "disabled_in_local_build", "Remote announcements are disabled in the local build") }
+            #endif
             defaults.set(value, forKey: request.key)
             value ? AnnouncementsService.shared.start() : AnnouncementsService.shared.stop()
         case ("clipboardRestoreDelay", .number(let value)):
@@ -726,6 +754,9 @@ final class CompanionAPIService {
             }
             recordingShortcutManager.secondaryRecordingShortcut = selection
         case ("VoiceInkChecksForUpdatesOnLaunch", .bool(let value)):
+            #if LOCAL_BUILD
+            if value { throw CompanionRouteError(422, "disabled_in_local_build", "Automatic updates are disabled in the local build") }
+            #endif
             updaterViewModel.setAutomaticallyChecksForUpdates(value)
         case ("dashboardDisplayName", .string(let value)):
             let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1094,7 +1125,7 @@ final class CompanionAPIService {
         func action(_ name: String, _ label: String, _ arguments: [CompanionActionArgumentDescriptor] = []) -> CompanionActionDescriptor {
             CompanionActionDescriptor(name: name, label: label, arguments: arguments)
         }
-        return [
+        let descriptors = [
             action("openSection", "Open section", [arg("section", "string", true, sections)]),
             action("openLicenseWindow", "Open VoiceInk Pro"),
             action("checkForUpdates", "Check for updates"),
@@ -1152,6 +1183,11 @@ final class CompanionAPIService {
             action("importBackup", "Import backup", [arg("inboxName", "file"), arg("categories", "array")]),
             action("exportDiagnostics", "Export diagnostics"),
         ]
+        #if LOCAL_BUILD
+        return descriptors.filter { $0.name != "checkForUpdates" }
+        #else
+        return descriptors
+        #endif
     }
 
     private func selectModel(_ id: String) throws -> CompanionModelSelectionResponse {
@@ -1290,10 +1326,14 @@ final class CompanionAPIService {
         var responseStatus = "applied"
         switch request.action {
         case "checkForUpdates":
+            #if LOCAL_BUILD
+            throw CompanionRouteError(409, "disabled_in_local_build", "Updates are disabled in the local build")
+            #else
             guard updaterViewModel.canCheckForUpdates else {
                 throw CompanionRouteError(409, "updater_busy", "Update checking is currently unavailable")
             }
             updaterViewModel.checkForUpdates()
+            #endif
         case "resetOnboarding":
             UserDefaults.standard.set(false, forKey: "hasCompletedOnboardingV2")
         case "openLicenseWindow":
@@ -2336,7 +2376,9 @@ final class CompanionAPIService {
                 finishAndSendKey: FinishAndSendSettings.selectedKey.rawValue,
                 isAutoLearnDictionaryEnabled: AutoLearnSettings.isEnabled,
                 autoLearnMinimumCorrections: AutoLearnSettings.minimumCorrections,
-                autoLearnAIReviewMode: AutoLearnSettings.aiReviewMode.rawValue
+                autoLearnAIReviewMode: AutoLearnSettings.aiReviewMode.rawValue,
+                voiceInkRefineInstructions: UserDefaults.standard.string(forKey: "VoiceInkRefineInstructions") ?? "",
+                spokenDictationMarkersEnabled: UserDefaults.standard.object(forKey: "SpokenDictationMarkersEnabled") as? Bool
             )
             : nil
         return BackupFile(
@@ -2560,4 +2602,17 @@ private struct CompanionArtifact {
 
 private extension Digest {
     var hexString: String { map { String(format: "%02x", $0) }.joined() }
+}
+
+private struct RefineTestRequest: Decodable {
+    let text: String
+    let instructions: String
+    let vocabulary: [String]
+}
+private struct RefineTestResponse: Encodable {
+    let rawOutput: String
+    let output: String
+    let languageFallback: Bool
+    let policyReason: String
+    let elapsedSeconds: TimeInterval
 }

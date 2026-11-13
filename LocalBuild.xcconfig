@@ -39,4 +39,7 @@ VOICEINK_WHISPER_FRAMEWORK_PATH = $(HOME)/Developer/_dependencies/whisper.cpp/bu
 // Match both local bundles to the source release being built. Revalidate against the
 // selected upstream tag and published release whenever this fork is updated.
 MARKETING_VERSION = 2.27
-CURRENT_PROJECT_VERSION = 227
+CURRENT_PROJECT_VERSION = 227.1
+
+// Only the app target consumes this setting; helper and package plists remain unchanged.
+VOICEINK_APP_INFO_PLIST = $(SRCROOT)/VoiceInk/Info.local.plist

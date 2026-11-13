@@ -155,10 +155,14 @@ struct MenuBarView: View {
             }
             .keyboardShortcut(",", modifiers: .command)
 
+            #if LOCAL_BUILD
+            Text("VoiceInk GPL 2.27 (227.1) - upstream v2.27")
+            #else
             Button("Check for Updates") {
                 updaterViewModel.checkForUpdates()
             }
             .disabled(!updaterViewModel.canCheckForUpdates)
+            #endif
 
             Button("Quit VoiceInk") {
                 NSApplication.shared.terminate(nil)

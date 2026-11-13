@@ -183,6 +183,12 @@ enum BackupImporter {
                 playbackController.isPauseMediaEnabled = false
             }
         }
+        if let instructions = general.voiceInkRefineInstructions, instructions.count <= 4096 {
+            UserDefaults.standard.set(instructions, forKey: "VoiceInkRefineInstructions")
+        }
+        if let enabled = general.spokenDictationMarkersEnabled {
+            UserDefaults.standard.set(enabled, forKey: "SpokenDictationMarkersEnabled")
+        }
         if let textFormattingEnabled = general.isTextFormattingEnabled {
             UserDefaults.standard.set(textFormattingEnabled, forKey: keyIsTextFormattingEnabled)
         }

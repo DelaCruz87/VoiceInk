@@ -4,6 +4,7 @@ import SwiftUI
 struct VoiceInkRefineModelCardView: View {
     @ObservedObject var service: VoiceInkRefineService
     let deleteAction: () -> Void
+    @AppStorage("VoiceInkRefineInstructions") private var instructions = ""
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -11,6 +12,12 @@ struct VoiceInkRefineModelCardView: View {
                 headerSection
                 metadataSection
                 descriptionSection
+                DisclosureGroup("Refine instructions") {
+                    TextEditor(text: Binding(get: { instructions }, set: { instructions = String($0.prefix(4096)) }))
+                        .frame(minHeight: 100)
+                    Text("Empty uses the tested default. Limit: 4096 characters.")
+                    Button("Restore original instructions") { instructions = VoiceInkRefineService.systemPrompt }
+                }
                 progressSection
             }
             .frame(maxWidth: .infinity, alignment: .leading)
