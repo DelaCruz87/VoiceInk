@@ -1,6 +1,6 @@
 # ENSO ad-hoc local override, 2026-11-13: reuse dependencies outside the vault and
 # preserve build caches. Revalidate these defaults after source/dependency moves.
-DEPS_DIR ?= $(HOME)/Developer/dependencies
+DEPS_DIR ?= $(HOME)/Developer/_dependencies
 WHISPER_CPP_DIR := $(DEPS_DIR)/whisper.cpp
 FRAMEWORK_PATH := $(WHISPER_CPP_DIR)/build-apple/whisper.xcframework
 LOCAL_DERIVED_DATA ?= $(CURDIR)/.local-build

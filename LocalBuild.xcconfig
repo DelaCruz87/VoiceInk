@@ -33,7 +33,7 @@ INFOPLIST_KEY_CFBundleDisplayName = VoiceInk-GPL-$(MARKETING_VERSION)
 // ENSO ad-hoc local override, 2026-11-13: the project moved under Developer and the
 // former relative companion dependency path no longer exists. Reuse the maintained
 // framework outside the vault; revalidate location and API compatibility after updates.
-VOICEINK_WHISPER_FRAMEWORK_PATH = $(HOME)/Developer/dependencies/whisper.cpp/build-apple/whisper.xcframework
+VOICEINK_WHISPER_FRAMEWORK_PATH = $(HOME)/Developer/_dependencies/whisper.cpp/build-apple/whisper.xcframework
 
 // Ad-hoc local override: upstream tag v2.27 still retains old helper metadata.
 // Match both local bundles to the source release being built. Revalidate against the
