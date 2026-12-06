@@ -255,13 +255,19 @@ class TranscriptionPipeline {
                         if safeEnhancedText != enhancementResult.text {
                             logger.notice("Refine output discarded because a protected spoken marker changed")
                         }
-                        transcription.enhancedText = safeEnhancedText
+                        // ENSO ad-hoc local override (#181, 2026-12-06): Refine can reintroduce misheard terms
+                        // the dictionary already corrects, so re-apply word replacements to its output.
+                        // Protected spoken spans keep upstream behavior. Revalidate if upstream moves replacements.
+                        let refinedText = spoken.protectedValues.isEmpty
+                            ? WordReplacementService.shared.applyReplacements(to: safeEnhancedText, using: modelContext)
+                            : safeEnhancedText
+                        transcription.enhancedText = refinedText
                         transcription.promptName =
                             enhancementResult.promptName ?? resolvedEnhancementConfiguration.prompt?.title
                         transcription.enhancementDuration = enhancementResult.duration
                         transcription.aiRequestSystemMessage = enhancementResult.systemMessage
                         transcription.aiRequestUserMessage = enhancementResult.userMessage
-                        finalText = safeEnhancedText
+                        finalText = refinedText
                     } catch {
                         let errorDescription = EnhancementFailureFormatter.description(for: error)
                         let failureMessage = EnhancementFailureFormatter.message(description: errorDescription)

@@ -35,11 +35,11 @@ INFOPLIST_KEY_CFBundleDisplayName = VoiceInk-GPL-$(MARKETING_VERSION)
 // framework outside the vault; revalidate location and API compatibility after updates.
 VOICEINK_WHISPER_FRAMEWORK_PATH = $(HOME)/Developer/_dependencies/whisper.cpp/build-apple/whisper.xcframework
 
-// Ad-hoc local override: upstream tag v2.27 still retains old helper metadata.
+// Ad-hoc local override: upstream tag v2.27 still retains old helper metadata. 227.2 = fork merged with upstream main c7a2e275 (#181, 2026-12-06).
 // Match both local bundles to the source release being built. Revalidate against the
 // selected upstream tag and published release whenever this fork is updated.
 MARKETING_VERSION = 2.27
-CURRENT_PROJECT_VERSION = 227.1
+CURRENT_PROJECT_VERSION = 227.2
 
 // Only the app target consumes this setting; helper and package plists remain unchanged.
 VOICEINK_APP_INFO_PLIST = $(SRCROOT)/VoiceInk/Info.local.plist

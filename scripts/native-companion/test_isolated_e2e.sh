@@ -45,6 +45,8 @@ production_stores_snapshot() {
 production_stores_before=$(production_stores_snapshot)
 test_id="${source_id%.CompanionTest}.CompanionTest"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $test_id" "$info_plist"
+# #181: never show windows or take focus from the user while testing.
+/usr/libexec/PlistBuddy -c "Add :LSBackgroundOnly bool true" "$info_plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :LSBackgroundOnly true" "$info_plist"
 helper_plist="$test_app/Contents/XPCServices/VoiceInkRefineXPC.xpc/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $test_id.RefineXPC" "$helper_plist"
 /usr/bin/codesign --force --sign - "${helper_plist%/Contents/Info.plist}" >/dev/null
@@ -110,4 +112,6 @@ conflict=$(curl --silent --output "$scratch/conflict.json" --write-out '%{http_c
 source_preferences_after=$(stat -f '%m' "$source_preferences" 2>/dev/null || print missing)
 [[ "$source_preferences_before" == "$source_preferences_after" ]]
 [[ "$production_stores_before" == "$(production_stores_snapshot)" ]]
+# #181: optional extra check against the isolated instance (e.g. apply_dictionary_master.py).
+[[ -z "${VOICEINK_E2E_EXTRA:-}" ]] || VOICEINK_ENDPOINT="$endpoint" VOICEINK_TOKEN="$token" ${=VOICEINK_E2E_EXTRA}
 print "PASS isolated Companion E2E: $test_id, stores, auth, state, dictionary conflict, history, and audio hash"
